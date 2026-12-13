@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseDxfPro, parseSvgPro } from './cad-io.js';
 import { formatLength, formatPair } from './units.js';
+import { buildKerfCombSpec, buildTenCutSpec, generateKerfGaugeSvg, generateKerfGaugeDxf } from './kerf-gauge.js';
 
 function polyPerimeter(pts) {
   let len = 0;
@@ -22,18 +23,52 @@ function polyPerimeter(pts) {
   return len;
 }
 
-const file = process.argv[2];
-if (!file || file === '-h' || file === '--help') {
-  console.log(`Usage: node index.mjs <part.dxf|part.svg> [--unit in|mm] [--speed 18] [--json]
-Inspects Fusion 360 / AutoCAD DXF & LightBurn / Illustrator SVG files locally.
-Need full visual true-shape nesting & 4x8 cut lists? https://kerfsheet.com/app/`);
+function getArg(flag, fallback) {
+  const idx = process.argv.indexOf(flag);
+  return idx > 0 && idx + 1 < process.argv.length ? process.argv[idx + 1] : fallback;
+}
+
+const cmd = process.argv[2];
+if (!cmd || cmd === '-h' || cmd === '--help') {
+  console.log(`Usage:
+  node index.mjs <part.dxf|part.svg> [--unit in|mm] [--speed 18] [--json]
+  node index.mjs kerf-gauge [--mode comb|tencut] [--unit mm|in] [--thickness 3.0] [--step 0.05] [--slots 11] [--out gauge.svg|gauge.dxf]
+
+Zero-dependency local DXF/SVG laser inspector & parametric kerf test gauge generator.
+Visual browser-local nesting, shop remnants & client quote PDFs: https://kerfsheet.com/app/`);
   process.exit(0);
 }
 
-const unitArgIdx = process.argv.indexOf('--unit');
-const outUnit = unitArgIdx > 0 ? process.argv[unitArgIdx + 1] : 'in';
-const speedIdx = process.argv.indexOf('--speed');
-const speedMmSec = speedIdx > 0 ? Math.max(1, Number(process.argv[speedIdx + 1])) : 18;
+if (cmd === 'kerf-gauge' || cmd === '--kerf-gauge') {
+  const mode = getArg('--mode', 'comb');
+  const unit = getArg('--unit', 'mm') === 'in' ? 'in' : 'mm';
+  const rawThick = Number(getArg('--thickness', unit === 'in' ? '0.125' : '3.0'));
+  const rawStep = Number(getArg('--step', unit === 'in' ? '0.002' : '0.05'));
+  const slots = Number(getArg('--slots', '11'));
+  const outPath = getArg('--out', '');
+  const spec = mode === 'tencut'
+    ? buildTenCutSpec({ unit })
+    : buildKerfCombSpec({
+        unit,
+        materialMm: unit === 'in' ? rawThick * 25.4 : rawThick,
+        stepMm: unit === 'in' ? rawStep * 25.4 : rawStep,
+        slotCount: slots
+      });
+  const isDxf = outPath.toLowerCase().endsWith('.dxf') || process.argv.includes('--dxf');
+  const content = isDxf ? generateKerfGaugeDxf(spec) : generateKerfGaugeSvg(spec);
+  if (outPath) {
+    fs.writeFileSync(outPath, content, 'utf8');
+    console.log(`Wrote ${isDxf ? 'AutoCAD R12 DXF' : 'LightBurn SVG'} (${spec.widthMm.toFixed(1)} × ${spec.heightMm.toFixed(1)} mm) -> ${outPath}`);
+    console.log('Interactive web generator: https://kerfsheet.com/kerf-test-generator/');
+  } else {
+    process.stdout.write(content);
+  }
+  process.exit(0);
+}
+
+const file = cmd;
+const outUnit = getArg('--unit', 'in');
+const speedMmSec = Math.max(1, Number(getArg('--speed', '18')));
 const asJson = process.argv.includes('--json');
 
 const text = fs.readFileSync(file, 'utf8');

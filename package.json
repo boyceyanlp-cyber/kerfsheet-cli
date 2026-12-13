@@ -1,6 +1,6 @@
 {
   "name": "kerfsheet-cli",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Zero-dependency CLI to inspect DXF & SVG laser/CNC files (Fusion 360 LINE+ARC stitching, $INSUNITS, inner holes, cut length & runtime) — companion to KerfSheet (https://kerfsheet.com).",
   "bin": {
