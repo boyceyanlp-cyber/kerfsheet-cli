@@ -15,8 +15,17 @@ Companion open-source utility to **[KerfSheet](https://kerfsheet.com/)** — the
 ```bash
 git clone https://github.com/boyceyanlp-cyber/kerfsheet-cli.git
 cd kerfsheet-cli
-node index.mjs path/to/bracket.dxf --unit in --speed 18
+node index.mjs examples/bracket.dxf --unit in --speed 18
 node index.mjs path/to/signs.svg --unit mm --json
+```
+
+Example output on `examples/bracket.dxf` (4" × 3" bracket with 4 disconnected Fusion 360 `LINE` segments + 1" centered `CIRCLE` bolt hole):
+
+```text
+File          : bracket.dxf (detected units: in)
+Contours      : 1 part(s) | 2 total pierce(s)
+Cut Path      : 1.4 ft | Est. Runtime @ 18mm/s: 0.4 min
+  - DXF Part 1: 4" × 3" (1 hole, cut 1.4 ft)
 ```
 
 ## Full Visual Nesting, 4×8 Cut Lists & Client Quote PDFs
