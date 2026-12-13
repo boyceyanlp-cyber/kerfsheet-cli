@@ -404,6 +404,7 @@ export function parseDxfPro(dxfText, options = {}) {
       const upper = val.toUpperCase();
       if (inPolyline) {
         if (upper === 'VERTEX') {
+          if (curV && curV.x !== undefined && curV.y !== undefined) polyVertices.push(curV);
           curV = { x: undefined, y: undefined, bulge: 0 };
           entityType = 'VERTEX';
           continue;
